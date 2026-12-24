@@ -1467,9 +1467,42 @@ const s0=load('kc-sub');showSub(['gcs','apache','sofa','burn','renal'].includes(
 window.__kc={S,D,g,compute,RES,apache};
 })();
 </script>
+<style>
+main.hasupd{padding-bottom:calc(230px + env(safe-area-inset-bottom,0px))}
+.bars .wrap.upd:empty{display:none}
+.bars .wrap.upd{margin-bottom:6px}
+</style>
 <script>
-if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
-if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){})}
+/* 公開版（PWA）だけの処理：オフライン用の部品の登録、新しい版の確認、版の表示。20261224182113 は make_pwa.sh が日時で書き換える */
+(function(){
+  var VER='20261224182113',last=0,found=false,reg=null;
+  var ab=document.querySelector('#about .about-body');
+  if(ab){var h=document.createElement('h3');h.textContent='この版の日付';var p=document.createElement('p');p.id='appver';
+    p.textContent=VER.slice(0,4)+'年'+(+VER.slice(4,6))+'月'+(+VER.slice(6,8))+'日 '+VER.slice(8,10)+':'+VER.slice(10,12);ab.appendChild(h);ab.appendChild(p)}
+  function show(){
+    if(found)return;found=true;
+    var box=document.createElement('div');box.className='wrap upd';
+    box.innerHTML='<div class="bar"><span><b>新しい版があります。</b>入力値は残ります。</span><button type="button" class="btn sm" data-upd="later">あとで</button><button type="button" class="btn sm pri" data-upd="now">更新する</button></div>';
+    var m=document.querySelector('main');
+    box.addEventListener('click',function(e){var b=e.target.closest('[data-upd]');if(!b)return;
+      if(b.dataset.upd==='now'){b.disabled=true;b.textContent='更新中…';location.reload();return}
+      box.remove();m.classList.remove('hasupd')});
+    document.querySelector('.bars').prepend(box);m.classList.add('hasupd');
+  }
+  function check(){
+    if(found||Date.now()-last<60000)return;last=Date.now();
+    fetch('version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+      t=t.trim();if(/^\d{14}$/.test(t)&&t>VER){show();if(reg)reg.update().catch(function(){})}
+    }).catch(function(){last=0});
+  }
+  if('serviceWorker' in navigator)addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){reg=r}).catch(function(){})});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  addEventListener('load',check);
+  addEventListener('pageshow',check);
+  addEventListener('online',check);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
+})();
 </script>
 </body>
 </html>
