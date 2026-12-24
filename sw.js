@@ -1,5 +1,5 @@
 // オフライン用のキャッシュ。版番号は make_pwa.sh が日時で書き換える（版が変わると古いキャッシュを消す）
-const CACHE = 'kc-20261118062505';
+const CACHE = 'kc-20261224175141';
 const OCR_CACHE = 'kc-ocr2-ppocrv5-ort1.22.0'; // 文字認識の部品（約31MB）は版をまたいで残す（中身を替えたら名前も変える）
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

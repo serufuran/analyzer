@@ -120,6 +120,7 @@ button,input,select{font:inherit;color:inherit}
 .pt-derived{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
 .pt-derived b{font-family:var(--font-num);color:var(--ink);font-weight:700;font-size:14px;margin-left:4px}
 .pt .fi{padding-inline:8px}
+@media (max-width:599px){.pt-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pt-row .seg{display:flex}.pt-row .seg button{flex:1;min-height:38px}}
 .lbl{font-size:11.5px;color:var(--muted);letter-spacing:.04em;display:block;margin-bottom:3px}
 
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
@@ -214,6 +215,16 @@ td.num{font-family:var(--font-num);text-align:right;font-variant-numeric:tabular
 .lab.ok .fi{border-color:var(--ok)}
 .fix{color:var(--warn)}
 
+/* input check / previous-input notices */
+.fi.ng{border-color:var(--warn)!important;background-color:var(--warn-soft)!important}
+.bars{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:9;pointer-events:none}
+.bars .wrap{display:grid;gap:6px;padding-inline:10px}
+.bar{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:8px 10px;font-size:13.5px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.bar.w{border-color:var(--warn);background:var(--warn-soft)}
+.bar span{min-width:0;flex:1 1 180px}
+@media (max-width:599px){.bar{justify-content:flex-end}.bar span{flex-basis:100%}}
+main.hasbar{padding-bottom:calc(230px + env(safe-area-inset-bottom,0px))}
+
 /* bottom tabs */
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
@@ -273,9 +284,10 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     <div class="pt-derived" id="ptDerived"></div>
   </section>
   <div id="panels"></div>
-  <p class="foot">計算結果は臨床判断を補助するための目安です。単位・入力値を必ず確認し、施設の基準値・プロトコル・医師の指示に従ってください。入力した値はこの画面の中だけで使い、どこにも保存・送信しません。<span class="plus">＋α</span> は研修資料の計算表になく、補足として加えた項目です。</p>
+  <p class="foot">計算結果は臨床判断を補助するための目安です。単位・入力値を必ず確認し、施設の基準値・プロトコル・医師の指示に従ってください。入力した値はこの端末の中にだけ保存し、外部には送信しません。<span class="plus">＋α</span> は研修資料の計算表になく、補足として加えた項目です。</p>
 </main>
 
+<div class="bars" aria-live="polite"><div class="wrap" id="bars"></div></div>
 <nav class="tabs" aria-label="分野"><div class="wrap" id="tabbar"></div></nav>
 
 <script>
@@ -292,14 +304,15 @@ function g(k){
   if(s==='') return null; const n=parseFloat(s); return isFinite(n)?n:null;
 }
 const ok=(...a)=>a.every(x=>x!==null&&isFinite(x));
-const sex=()=>S.sex==='f'?'f':'m';
+const sex=()=>S.sex==='f'?'f':S.sex==='m'?'m':null;
+const sexN=t=>sex()?`性別「${sex()==='m'?'男':'女'}」${t}`:'性別を選ぶと計算します';
 
 /* derived values used in many places */
 const D={
   bsa(){const h=g('ht'),w=g('wt');return ok(h,w)&&h>0&&w>0?0.007184*Math.pow(w,0.425)*Math.pow(h,0.725):null},
   bmi(){const h=g('ht'),w=g('wt');return ok(h,w)&&h>0?w/Math.pow(h/100,2):null},
   ibw(){const h=g('ht');return ok(h)?Math.pow(h/100,2)*22:null},
-  pbw(){const h=g('ht');return ok(h)?(sex()==='m'?50:45.5)+0.91*(h-152.4):null},
+  pbw(){const h=g('ht');return ok(h)&&sex()?(sex()==='m'?50:45.5)+0.91*(h-152.4):null},
   fio2(){const f=g('fio2');return ok(f)?(f>1?f/100:f):null},
   pAO2(){const f=D.fio2(),c=g('paco2');return ok(f,c)?f*713-c/0.8:null},
   aado2(){const A=D.pAO2(),a=g('pao2');return ok(A,a)?A-a:null},
@@ -368,7 +381,7 @@ sec('人工呼吸器','メカニクス',
  `<div class="grid">${F('tv','1回換気量 VT','mL')}${F('rr','呼吸回数','回/分')}${F('pip','最高気道内圧 PIP','cmH₂O')}${F('pplat','プラトー圧（EIP）','cmH₂O')}${F('peep','PEEP','cmH₂O')}${F('paw','平均気道内圧 Pmean','cmH₂O')}${F('ti','吸気時間','秒')}</div>
  <p class="lbl" style="margin:0">O-indexは血液ガスのFiO₂・PaO₂を使います。</p>`,
  R('分時換気量 MV','L/分',()=>{const t=g('tv'),r=g('rr');return ok(t,r)?t*r/1000:null},{dec:1,f:'VT × 呼吸回数 ÷ 1000'})+
- R('VT / 予測体重','mL/kg',()=>{const t=g('tv'),p=D.pbw();return ok(t,p)&&p>0?t/p:null},{dec:1,plus:1,f:'予測体重：男 50 / 女 45.5 ＋ 0.91 ×（身長 − 152.4）',judge:v=>v>8?['warn','8超']:v<4?['lo','4未満']:['ok','6〜8 目安']})+
+ R('VT / 予測体重','mL/kg',()=>{const t=g('tv'),p=D.pbw();return ok(t,p)&&p>0?t/p:null},{dec:1,plus:1,f:'予測体重：男 50 / 女 45.5 ＋ 0.91 ×（身長 − 152.4）',judge:v=>v>8?['warn','8超']:v<4?['lo','4未満']:['ok','6〜8 目安'],note:()=>sex()?'':sexN('')})+
  R('動的コンプライアンス Cdyn','mL/cmH₂O',()=>{const t=g('tv'),p=g('pip'),e=g('peep');return ok(t,p,e)&&p>e?t/(p-e):null},{dec:1,f:'VT ÷（PIP − PEEP）'})+
  R('静的コンプライアンス Cst','mL/cmH₂O',()=>{const t=g('tv'),p=g('pplat'),e=g('peep');return ok(t,p,e)&&p>e?t/(p-e):null},{dec:1,f:'VT ÷（プラトー圧 − PEEP）',judge:rng(50,100,['低下','50〜100',''])})+
  R('気道抵抗 Raw','cmH₂O/L/秒',()=>{const t=g('tv'),p=g('pip'),pl=g('pplat'),ti=g('ti');return ok(t,p,pl,ti)&&t>0&&ti>0?(p-pl)/(t/1000/ti):null},{dec:1,f:'（PIP − プラトー圧）÷ 吸気流量（VT ÷ 吸気時間）',judge:v=>v>15?['warn','上昇']:['ok','15以下'],note:()=>'定常流（矩形波）を想定した近似値です'})+
@@ -430,9 +443,9 @@ sec('栄養評価','Harris-Benedict',
  R('BMI','kg/m²',D.bmi,{dec:1,f:'体重 ÷ 身長(m)²',judge:v=>v<18.5?['lo','低体重']:v<25?['ok','普通体重']:['hi','肥満']})+
  R('標準体重','kg',D.ibw,{dec:1,f:'身長(m)² × 22'})+
  R('肥満度','%',()=>{const w=g('wt'),i=D.ibw();return ok(w,i)&&i>0?(w-i)/i*100:null},{dec:0,f:'（実体重 − 標準体重）÷ 標準体重 × 100',judge:v=>v<-10?['lo','やせ']:v<=10?['ok','±10%以内']:v<20?['warn','過体重']:['hi','肥満']})+
- R('BEE（基礎エネルギー消費量）','kcal/日',()=>{const w=g('wt'),h=g('ht'),a=g('age');if(!ok(w,h,a))return null;return sex()==='m'?66.47+13.75*w+5*h-6.76*a:655.1+9.56*w+1.85*h-4.67*a},{dec:0,
-   f:'男：66.47＋13.75×体重＋5×身長−6.76×年齢<br>女：655.1＋9.56×体重＋1.85×身長−4.67×年齢',note:()=>`性別「${sex()==='m'?'男':'女'}」の式で計算`})+
- R('必要エネルギー量','kcal/日',()=>{const w=g('wt'),h=g('ht'),a=g('age'),af=g('af'),sf=g('sf');if(!ok(w,h,a,af,sf))return null;const b=sex()==='m'?66.47+13.75*w+5*h-6.76*a:655.1+9.56*w+1.85*h-4.67*a;return b*af*sf},{dec:0,f:'BEE × 活動係数 × 傷害係数'}),null)+
+ R('BEE（基礎エネルギー消費量）','kcal/日',()=>{const w=g('wt'),h=g('ht'),a=g('age');if(!ok(w,h,a)||!sex())return null;return sex()==='m'?66.47+13.75*w+5*h-6.76*a:655.1+9.56*w+1.85*h-4.67*a},{dec:0,
+   f:'男：66.47＋13.75×体重＋5×身長−6.76×年齢<br>女：655.1＋9.56×体重＋1.85×身長−4.67×年齢',note:()=>sexN('の式で計算')})+
+ R('必要エネルギー量','kcal/日',()=>{const w=g('wt'),h=g('ht'),a=g('age'),af=g('af'),sf=g('sf');if(!ok(w,h,a,af,sf)||!sex())return null;const b=sex()==='m'?66.47+13.75*w+5*h-6.76*a:655.1+9.56*w+1.85*h-4.67*a;return b*af*sf},{dec:0,f:'BEE × 活動係数 × 傷害係数'}),null)+
 sec('水分量','',
  `<div class="grid">${Sel('wfac','必要水分の係数（mL/kg）',[['25','25'],['30','30'],['35','35'],['40','40']])}${F('temp','体温','℃')}${F('durine','尿量','mL/日')}${F('dstool','便中排泄量','mL/日')}</div>`,
  R('水分維持量<span class="rs">簡易計算</span>','mL/日',()=>{const w=g('wt'),k=g('wfac');return ok(w,k)?w*k:null},{dec:0,f:'体重 × 係数'})+
@@ -504,7 +517,7 @@ const GV=[['','—'],['5','5 見当識あり'],['4','4 混乱した会話'],['3'
 const GM=[['','—'],['6','6 命令に従う'],['5','5 疼痛部位を認識'],['4','4 逃避する'],['3','3 異常屈曲（除皮質）'],['2','2 異常伸展（除脳）'],['1','1 動かない']];
 const gcsIns=`<div class="grid">${Sel('gcsE','E 開眼',GE,{cls:'span2'})}${Sel('gcsV','V 言語',GV,{cls:'span2'})}${Sel('gcsM','M 運動',GM,{cls:'span2'})}</div>`;
 P.score=`<div class="subnav" role="tablist">
-  <button type="button" data-sub="gcs">GCS</button><button type="button" data-sub="apache">APACHE II</button><button type="button" data-sub="burn">熱傷</button><button type="button" data-sub="renal">腎機能</button></div>
+  <button type="button" data-sub="gcs">GCS</button><button type="button" data-sub="apache">APACHE II</button><button type="button" data-sub="sofa">SOFA</button><button type="button" data-sub="burn">熱傷</button><button type="button" data-sub="renal">腎機能</button></div>
 <div data-subp="gcs">`+
 sec('グラスゴー・コーマ・スケール','GCS',gcsIns,
  R('GCS 合計','点',D.gcs,{dec:0,f:'E ＋ V ＋ M（Vが挿管中は予測Vを四捨五入）',judge:v=>v>=13?['ok','軽症 13〜15']:v>=9?['warn','中等症 9〜12']:['bad','重症 8以下']})+
@@ -521,6 +534,20 @@ sec('グラスゴー・コーマ・スケール','GCS',gcsIns,
  <div class="total"><span>APACHE II 合計<br><small id="apSub" style="color:var(--muted)"></small></span><b id="apTotal">—</b></div>
  <p class="note">FiO₂ 50%以上はA-aDO₂、50%未満はPaO₂で採点。pHがあればpHを使い、HCO₃⁻はpHがないときのみ使用。未測定の項目は0点。配点は原典（Knaus 1985）に基づきます。</p>
 </section>
+</div><div data-subp="sofa" hidden>
+<section class="sec"><header><h2>SOFAスコア<span class="plus">＋α</span><small>24時間で最も悪い値</small></h2></header>
+ <div class="io"><div class="ins"><div class="grid">${F('pao2','PaO₂','mmHg')}${F('fio2','FiO₂','%')}</div>
+  <label class="chk"><input type="checkbox" id="chk-sup" data-k="sofas">人工呼吸などの呼吸補助あり</label>
+  <div class="grid">${F('plt','血小板','万/μL')}${F('tbil','T-Bil','mg/dL')}${F('sbp','収縮期血圧','mmHg')}${F('dbp','拡張期血圧','mmHg')}</div>
+  ${Sel('sofav','昇圧薬・強心薬（1時間以上）',[['0','なし'],['2','DOA 5γ以下／DOB（量を問わず）'],['3','DOA 5γ超〜15γ／NA・Ad 0.1γ以下'],['4','DOA 15γ超／NA・Ad 0.1γ超']],{})}
+  <p class="lbl" style="margin:0">DOA：ドパミン、DOB：ドブタミン、NA：ノルアドレナリン、Ad：アドレナリン。γ = μg/kg/分。</p>
+  ${gcsIns}
+  <div class="grid">${F('cr','血清Cr','mg/dL')}${F('durine','尿量','mL/日')}</div>
+ </div>
+ <div class="res"><div class="res-h">臓器別の得点</div><div class="tbl-wrap" style="background:var(--surface)"><table id="sofaTbl"></table></div></div></div>
+ <div class="total"><span>SOFA 合計<br><small id="sofaSub" style="color:var(--muted)"></small></span><b id="sofaTotal">—</b></div>
+ <p class="note">従来版のSOFAスコアです。2025年に発表されたSOFA-2とは区切りの値が違います。呼吸の3点・4点は、呼吸補助がある場合だけ付きます。腎はCrと尿量の高い方の点を採ります。未入力の項目は0点。</p>
+</section>
 </div><div data-subp="burn" hidden>`+
 sec('熱傷','重症度と初期輸液',
  `<div class="grid">${F('b2','Ⅱ度 熱傷面積','%')}${F('b3','Ⅲ度 熱傷面積','%')}${F('wt','体重','kg')}${F('age','年齢','歳',{im:'numeric'})}</div>`,
@@ -533,16 +560,16 @@ sec('熱傷','重症度と初期輸液',
 `</div><div data-subp="renal" hidden>`+
 sec('腎機能','推定クレアチニンクリアランス',
  `<div class="grid">${F('cr','血清Cr','mg/dL')}${F('age','年齢','歳',{im:'numeric'})}${F('wt','体重','kg')}</div>`,
- R('CCr（Cockcroft-Gault）','mL/分',()=>{const a=g('age'),w=g('wt'),c=g('cr');if(!ok(a,w,c)||c<=0)return null;const v=(140-a)*w/(72*c);return sex()==='f'?v*0.85:v},{dec:0,f:'（140 − 年齢）× 体重 ÷（72 × Cr）、女性は × 0.85',judge:v=>v<30?['bad','30未満']:v<60?['warn','30〜59']:['ok','60以上'],note:()=>`性別「${sex()==='m'?'男':'女'}」で計算。薬剤の投与量調整に使用`})+
- R('eGFR（日本人の推算式）','mL/分/1.73m²',()=>{const a=g('age'),c=g('cr');if(!ok(a,c)||c<=0||a<=0)return null;const v=194*Math.pow(c,-1.094)*Math.pow(a,-0.287);return sex()==='f'?v*0.739:v},{dec:0,plus:1,f:'194 × Cr^−1.094 × 年齢^−0.287（女性 × 0.739）',
-   judge:v=>v>=90?['ok','G1']:v>=60?['ok','G2']:v>=45?['warn','G3a']:v>=30?['warn','G3b']:v>=15?['bad','G4']:['bad','G5'],note:()=>'CKDのGFR区分を表示'}),null)+`</div>`;
+ R('CCr（Cockcroft-Gault）','mL/分',()=>{const a=g('age'),w=g('wt'),c=g('cr');if(!ok(a,w,c)||c<=0||!sex())return null;const v=(140-a)*w/(72*c);return sex()==='f'?v*0.85:v},{dec:0,f:'（140 − 年齢）× 体重 ÷（72 × Cr）、女性は × 0.85',judge:v=>v<30?['bad','30未満']:v<60?['warn','30〜59']:['ok','60以上'],note:()=>sexN('で計算。薬剤の投与量調整に使用')})+
+ R('eGFR（日本人の推算式）','mL/分/1.73m²',()=>{const a=g('age'),c=g('cr');if(!ok(a,c)||c<=0||a<=0||!sex())return null;const v=194*Math.pow(c,-1.094)*Math.pow(a,-0.287);return sex()==='f'?v*0.739:v},{dec:0,plus:1,f:'194 × Cr^−1.094 × 年齢^−0.287（女性 × 0.739）',
+   judge:v=>v>=90?['ok','G1']:v>=60?['ok','G2']:v>=45?['warn','G3a']:v>=30?['warn','G3b']:v>=15?['bad','G4']:['bad','G5'],note:()=>sex()?'CKDのGFR区分を表示':sexN('')}),null)+`</div>`;
 
 /* 基準値 */
 const LABS=[
  ['血液ガス',[['pH','ph','7.35〜7.45',7.35,7.45,''],['PaO₂','pao2','80〜100',80,100,'mmHg'],['PaCO₂','paco2','35〜45',35,45,'mmHg'],['HCO₃⁻','hco3','22〜26',22,26,'mEq/L'],['BE','be','−2〜+2',-2,2,'mEq/L'],['SaO₂','sao2','93〜98',93,98,'%']]],
- ['血算',[['RBC','rbc','440〜560',440,560,'万/μL','m'],['RBC','rbc','380〜520',380,520,'万/μL','f'],['WBC','wbc','3.5〜8.5',3.5,8.5,'×10³/μL'],['Hb','hb','14〜18',14,18,'g/dL','m'],['Hb','hb','11〜15',11,15,'g/dL','f'],['Ht','hct','42〜45',42,45,'%','m'],['Ht','hct','38〜42',38,42,'%','f'],['PLT','plt','15〜40',15,40,'万/μL']]],
- ['凝固',[['APTT','aptt','30〜45',30,45,'秒'],['PT','pt','12〜14',12,14,'秒'],['PT活性','ptp','70〜140',70,140,'%'],['PT-INR','inr','0.9〜1.1',0.9,1.1,''],['フィブリノゲン','fib','200〜400',200,400,'mg/dL'],['FDP','fdp','5未満',null,4.999,'μg/mL'],['Dダイマー','dd','1.0以下',null,1.0,'μg/mL','','施設の基準値を確認']]],
- ['炎症・肝胆膵',[['CRP','crp','0.3以下',null,0.3,'mg/dL'],['AST（GOT）','ast','8〜33',8,33,'IU/L'],['ALT（GPT）','alt','3〜30',3,30,'IU/L'],['LDH','ldh','200〜470',200,470,'U/L'],['ALP','alp','70〜270',70,270,'U/L'],['γ-GTP','ggt','4〜50',4,50,'U/L'],['T-Bil','tbil','0.2〜1.2',0.2,1.2,'mg/dL'],['アミラーゼ','amy','42〜120',42,120,'IU/L'],['アンモニア','nh3','15〜60',15,60,'μg/dL']]],
+ ['血算',[['RBC','rbc','440〜560',440,560,'万/μL','m'],['RBC','rbc','380〜520',380,520,'万/μL','f'],['WBC','wbc','3.5〜8.5',3.5,8.5,'×10³/μL'],['Hb','hb','14〜18',14,18,'g/dL','m'],['Hb','hb','11〜15',11,15,'g/dL','f'],['Ht','hct','40.7〜50.1',40.7,50.1,'%','m'],['Ht','hct','35.1〜44.4',35.1,44.4,'%','f'],['PLT','plt','15〜40',15,40,'万/μL']]],
+ ['凝固',[['APTT','aptt','30〜45',30,45,'秒'],['PT','pt','12〜14',12,14,'秒'],['PT活性','ptp','70〜140',70,140,'%'],['PT-INR','inr','0.9〜1.1',0.9,1.1,''],['フィブリノゲン','fib','200〜400',200,400,'mg/dL'],['FDP','fdp','5未満',null,4.999,'μg/mL'],['Dダイマー','dd','0.0〜1.0',0,1.0,'μg/mL']]],
+ ['炎症・肝胆膵',[['CRP','crp','0.3以下',null,0.3,'mg/dL'],['AST（GOT）','ast','8〜33',8,33,'IU/L'],['ALT（GPT）','alt','3〜30',3,30,'IU/L'],['LDH（IFCC法）','ldh','124〜222',124,222,'U/L'],['ALP（IFCC法）','alp','38〜113',38,113,'U/L'],['γ-GTP','ggt','4〜50',4,50,'U/L'],['T-Bil','tbil','0.2〜1.2',0.2,1.2,'mg/dL'],['アミラーゼ','amy','42〜120',42,120,'IU/L'],['アンモニア','nh3','15〜60',15,60,'μg/dL']]],
  ['蛋白・脂質・糖',[['TP','tp','6.5〜8.0',6.5,8.0,'g/dL'],['Alb','alb','3.8〜5.1',3.8,5.1,'g/dL'],['TTT','ttt','0〜5',0,5,'単位'],['ZTT','ztt','4〜12',4,12,'単位'],['総コレステロール','tc','130〜230',130,230,'mg/dL'],['HDLコレステロール','hdl','40〜70',40,70,'mg/dL'],['中性脂肪','tg','60〜130',60,130,'mg/dL'],['血糖','glu','60〜110',60,110,'mg/dL']]],
  ['腎・電解質・筋',[['BUN','bun','8〜20',8,20,'mg/dL'],['Cr','cr','0.7〜1.5',0.7,1.5,'mg/dL','m'],['Cr','cr','0.5〜1.2',0.5,1.2,'mg/dL','f'],['尿酸','ua','3.0〜7.0',3,7,'mg/dL','m'],['尿酸','ua','0.5〜6.0',0.5,6,'mg/dL','f'],['CPK','cpk','58〜145',58,145,'U/L','m'],['CPK','cpk','29〜145',29,145,'U/L','f'],['Na','na','135〜147',135,147,'mEq/L'],['K','k','3.6〜5.0',3.6,5.0,'mEq/L'],['Cl','cl','96〜107',96,107,'mEq/L'],['Ca','ca','8.3〜10.5',8.3,10.5,'mg/dL'],['P','ip','2.7〜4.5',2.7,4.5,'mg/dL']]],
  ['血行動態',[['CO 心拍出量','co','4〜8',4,8,'L/分'],['RAP（CVP）','cvp','1〜7',1,7,'mmHg'],['RVSP 右室収縮期圧','rvsp','15〜25',15,25,'mmHg'],['RVDP 右室拡張期圧','rvdp','0〜8',0,8,'mmHg'],['PASP 肺動脈収縮期圧','pasp','15〜25',15,25,'mmHg'],['PADP 肺動脈拡張期圧','padp','8〜15',8,15,'mmHg'],['PAWP 肺動脈楔入圧','pawp','6〜12',6,12,'mmHg'],['SvO₂','svo2','60〜80',60,80,'%'],['Qs/Qt 肺内シャント率','qsqt','3〜5',3,5,'%'],['P(A-a)O₂','aado2in','10〜15',10,15,'mmHg']]]
@@ -552,7 +579,7 @@ P.lab=`<section class="sec"><header><h2>検査の基準値<small>値を入れる
  <div class="lab-search"><span class="fi"><input id="labQ" type="search" placeholder="項目名で絞り込み（例：Na、肝）" aria-label="項目名で絞り込み" autocomplete="off"></span></div>
  ${LABS.map(([gname,rows])=>`<div class="lab-g" data-g="${gname}">${gname}</div>`+rows.map(([n,k,r,lo,hi,u,sx,fix])=>{const i=LABROWS.length;LABROWS.push({n,k,lo,hi,sx,g:gname});const id='lab-'+i;
   return `<div class="lab" id="${id}" data-sx="${sx||''}" data-g="${gname}" data-n="${n}"><div class="nm">${n}${sx?`<small>${sx==='m'?'男性':'女性'}</small>`:''}${fix?`<small class="fix">${fix}</small>`:''}</div><div class="rg">${r}<small>${u}</small></div><span class="fi"><input id="${id}-in" data-k="${k}" inputmode="${k==='be'?'text':'decimal'}" autocomplete="off" aria-label="${n}の値"></span></div>`}).join('')).join('')}
- <p class="note" style="padding-top:12px">基準値は特定行為研修資料「検査結果表」の値です（性別で切り替え）。施設・検査法によって基準値は異なります。ここで入れた値は、他のタブの同じ項目にも反映されます。</p></section>
+ <p class="note" style="padding-top:12px">基準値は特定行為研修資料「検査結果表」の値です（性別で切り替え）。ALP・LDH・HtはJCCLS共用基準範囲、Dダイマーは施設の値です。施設・検査法によって基準値は異なります。ここで入れた値は、他のタブの同じ項目にも反映されます。</p></section>
 <section class="sec about" id="about"><header><h2>使用目的と出典</h2></header>
  <div class="about-body">
   <h3>使用目的</h3>
@@ -586,10 +613,11 @@ P.lab=`<section class="sec"><header><h2>検査の基準値<small>値を入れる
    <dt>GCS</dt><dd>Teasdale G, Jennett B. Lancet 1974;2:81-4</dd>
    <dt>挿管中の予測V</dt><dd>Rutledge R, et al. J Trauma 1996;41:514-22</dd>
    <dt>APACHE II</dt><dd>Knaus WA, et al. Crit Care Med 1985;13:818-29</dd>
+   <dt>SOFAスコア</dt><dd>Vincent JL, et al. Intensive Care Med 1996;22:707-10／Singer M, et al. JAMA 2016;315:801-10</dd>
    <dt>熱傷指数・熱傷予後指数・Baxter法</dt><dd>熱傷診療ガイドライン（日本熱傷学会）／Baxter CR, Shires T. Ann N Y Acad Sci 1968;150:874-94</dd>
    <dt>写真からの文字認識</dt><dd>PaddleOCR（PP-OCRv5 mobile、Apache License 2.0）・ONNX Runtime Web 1.22.0（MIT License）。端末の中だけで処理します</dd>
    <dt>γ（μg/kg/分）</dt><dd>単位換算のみ。組成は使用者が登録したもの</dd>
-   <dt>検査の基準値</dt><dd>特定行為研修資料「検査結果表」（各施設の基準値を優先）</dd>
+   <dt>検査の基準値</dt><dd>特定行為研修資料「検査結果表」／ALP・LDH（IFCC法）・Ht：日本臨床検査標準協議会（JCCLS）共用基準範囲（各施設の基準値を優先）</dd>
   </dl>
   <h3>著作権・利用条件</h3>
   <p>© 2026 masa. All rights reserved.</p>
@@ -624,7 +652,10 @@ function onEdit(e){const el=e.target,k=el.dataset&&el.dataset.k;if(!k)return;
   const v=el.type==='checkbox'?(el.checked?1:0):el.value;setVal(k,v,el);
   if(k==='drug'){const d=findDrug(v);if(d){setVal('dmg',String(d.mg));setVal('dml',String(d.ml))}}
   if((k==='dmg'||k==='dml')&&S.drug){const d=findDrug(S.drug);if(!d||g('dmg')!==+d.mg||g('dml')!==+d.ml)setVal('drug','')}
+  typing=k;clearTimeout(typeT);typeT=setTimeout(()=>{typing=null;checkInputs()},900);
   compute()}
+let typing=null,typeT=0;
+document.addEventListener('focusout',()=>{if(typing){typing=null;checkInputs()}});
 document.addEventListener('input',onEdit);document.addEventListener('change',onEdit);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;setVal(b.dataset.set,b.dataset.v);compute()});
 
@@ -647,7 +678,8 @@ function acidBase(){
     else t='アルカレミア（主病態は判定困難）'}
   else{t='pHは基準範囲内';if(c>45&&h>26)lines.push('PaCO₂・HCO₃⁻ともに高値：代償された呼吸性アシドーシス／代謝性アルカローシスの可能性');else if(c<35&&h<22)lines.push('PaCO₂・HCO₃⁻ともに低値：代償された呼吸性アルカローシス／代謝性アシドーシスの可能性');else lines.push('PaCO₂・HCO₃⁻の明らかな異常はありません')}
   const ag=ok(g('na'),g('cl'))?g('na')-g('cl')-h:null;
-  if(ok(ag)&&ag>14&&ok(g('na'))){lines.push(`AG開大あり。補正HCO₃⁻（HCO₃⁻＋ΔAG）＝ ${(h+ag-12).toFixed(1)}`+(h+ag-12>26?' → 代謝性アルカローシスの合併の可能性':h+ag-12<22?' → AG正常型代謝性アシドーシスの合併の可能性':''))}
+  const al=g('alb'),agc=ok(ag)?(ok(al)?ag+2.5*(4-al):ag):null;
+  if(ok(agc)&&agc>14){const b=h+agc-12;lines.push(`AG開大あり（${ok(al)?'Alb補正AG':'AG'} ${agc.toFixed(1)}${ok(al)?'':'、Alb未入力のため補正なし'}）。補正HCO₃⁻（HCO₃⁻＋ΔAG）＝ ${b.toFixed(1)}`+(b>26?' → 代謝性アルカローシスの合併の可能性':b<22?' → AG正常型代謝性アシドーシスの合併の可能性':''))}
   return `<div class="interp"><div class="t"><span class="pill p-${cls}" style="margin-right:6px">${ph<7.35?'アシデミア':ph>7.45?'アルカレミア':'pH正常'}</span>${t}${/pH|判定困難/.test(t)?'':'のパターン'}<span class="plus">＋α</span></div>${lines.map(l=>`<div>${l}</div>`).join('')}
    <div class="lbl" style="margin:4px 0 0">基準値（pH 7.35〜7.45・PaCO₂ 35〜45・HCO₃⁻ 22〜26）と、教科書に載っている代償の予測式に当てはめた結果です。診断は使用者が行ってください。式の出典は「基準値」タブの最後にあります。</div></div>`;
 }
@@ -655,7 +687,7 @@ function compute(){
   // patient strip + sex segments
   $$('[data-set]').forEach(b=>{const v=S[b.dataset.set];b.classList.toggle('on',v!==undefined&&String(v)!==''&&+v===+b.dataset.v||String(v)===b.dataset.v)});
   const bsa=D.bsa(),bmi=D.bmi(),ibw=D.ibw(),pbw=D.pbw();
-  $('#ptDerived').innerHTML=`<span>BSA<b>${fmt(bsa,2)}</b> m²</span><span>BMI<b>${fmt(bmi,1)}</b></span><span>標準体重<b>${fmt(ibw,1)}</b> kg</span><span>予測体重<b>${fmt(pbw,1)}</b> kg</span>`;
+  $('#ptDerived').innerHTML=`<span>BSA<b>${fmt(bsa,2)}</b> m²</span><span>BMI<b>${fmt(bmi,1)}</b></span><span>標準体重<b>${fmt(ibw,1)}</b> kg</span><span>予測体重<b>${fmt(pbw,1)}</b> kg${sex()?'':'（性別を選択）'}</span>`;
   for(const r of RES){const el=document.getElementById(r.id);if(!el)continue;let v=null;try{v=r.calc()}catch(e){v=null}
     const b=el.querySelector('b'),pill=el.querySelector('.pill'),rn=el.querySelector('.rn');
     const has=ok(v);b.textContent=has?fmt(v,r.dec):'—';el.className='r'+(has?'':' nil');pill.textContent='';pill.className='pill';
@@ -666,17 +698,34 @@ function compute(){
   // rate table
   const m=g('dmg'),vol=g('dml'),w=g('wt');
   $('#rateTbl').innerHTML=ok(m,vol,w)&&vol>0&&w>0?`<tr><th>流量 mL/時</th>${[1,2,3,4,5,6,8,10].map(x=>`<td class="num">${x}</td>`).join('')}</tr><tr><th>γ</th>${[1,2,3,4,5,6,8,10].map(x=>`<td class="num">${fmt(m/vol*x/w/60*1000,3)}</td>`).join('')}</tr>`:'';
-  apache();
+  apache();sofa();
   const dsel=findDrug(S.drug);$('#drugMemo').textContent=dsel&&dsel.memo?'調製メモ：'+dsel.memo:'';
   // labs
-  $$('.lab').forEach((row,i)=>{const L=LABROWS[i];row.hidden=!!(L.sx&&L.sx!==sex())||!labMatch(row);const v=g(L.k);row.classList.remove('hi','lo','ok');
-    if(ok(v))row.classList.add(L.lo!==null&&v<L.lo?'lo':L.hi!==null&&v>L.hi?'hi':'ok')});
+  $$('.lab').forEach((row,i)=>{const L=LABROWS[i];row.hidden=!!(L.sx&&sex()&&L.sx!==sex())||!labMatch(row);const v=g(L.k);row.classList.remove('hi','lo','ok');
+    if(ok(v)&&(!L.sx||sex()))row.classList.add(L.lo!==null&&v<L.lo?'lo':L.hi!==null&&v>L.hi?'hi':'ok')});
   $$('.lab-g').forEach(h=>{h.hidden=!$$(`.lab[data-g="${h.dataset.g}"]`).some(r=>!r.hidden)});
-  saveInput();
+  checkInputs();saveInput();
 }
 function labMatch(row){const q=($('#labQ').value||'').trim().toLowerCase();if(!q)return true;return (row.dataset.n+row.dataset.g).toLowerCase().includes(q)}
 $('#labQ').addEventListener('input',e=>{e.stopPropagation();compute()});
 
+function sofaCalc(){
+  const a=g('pao2'),f=D.fio2(),pf=ok(a,f)&&f>0?a/f:null,sup=!!+(S.sofas||0),pl=g('plt'),bi=g('tbil'),m=D.map(),va=+(S.sofav||0),gc=D.gcs(),cr=g('cr'),u=g('durine');
+  const up=(v,t)=>{let p=0;t.forEach((x,i)=>{if(v>=x)p=i+1});return p},dn=(v,t)=>{let p=0;t.forEach((x,i)=>{if(v<x)p=i+1});return p};
+  const crP=ok(cr)?up(cr,[1.2,2,3.5,5]):null,uP=ok(u)?(u<200?4:u<500?3:0):null;
+  return [['呼吸 P/F比',pf,0,'',ok(pf)?Math.min(dn(pf,[400,300,200,100]),sup?4:2):null],
+   ['凝固 血小板',pl,1,'万/μL',ok(pl)?dn(pl,[15,10,5,2]):null],
+   ['肝 T-Bil',bi,1,'mg/dL',ok(bi)?up(bi,[1.2,2,6,12]):null],
+   ['循環 MAP・昇圧薬',m,0,'mmHg',va?va:ok(m)?(m<70?1:0):null],
+   ['中枢神経 GCS',gc,0,'点',ok(gc)?dn(gc,[15,13,10,6]):null],
+   ['腎 Cr・尿量',cr,2,'mg/dL',crP===null&&uP===null?null:Math.max(crP||0,uP||0)]];
+}
+function sofa(){
+  const rows=sofaCalc(),n=rows.filter(r=>r[4]===null).length;
+  $('#sofaTbl').innerHTML=`<tr><th>項目</th><th style="text-align:right">値</th><th style="text-align:right">点</th></tr>`+rows.map(([l,v,d,u,p])=>`<tr><td>${l}</td><td class="num">${fmt(v,d)} <small style="color:var(--muted)">${u}</small></td><td class="num"><span class="pts ${p>=3?'p3':p>=1?'p1':''}">${p===null?'—':p}</span></td></tr>`).join('');
+  $('#sofaTotal').textContent=n===6?'—':rows.reduce((t,r)=>t+(r[4]||0),0);
+  $('#sofaSub').textContent=n?`未入力 ${n}項目は0点`:'0〜24点';
+}
 function apache(){
   const f=D.fio2(),useA=ok(f)&&f>=0.5,aa=D.aado2(),ph=g('ph');
   const crP=band(g('cr'),AP.cr),gcs=D.gcs();
@@ -704,20 +753,67 @@ function apache(){
   $('#apSub').textContent=`A ${aps} ＋ B ${ageP} ＋ C ${chr}`+(miss?`（未入力 ${miss}項目は0点）`:'');
 }
 
+/* ---------- input check (typing slips) ---------- */
+let LIM=null;
+function limits(){if(LIM)return LIM;LIM={};
+  for(const it of IMP_ITEMS)if(it.k[0]!=='_')LIM[it.k]=[it.l,it.r[0],it.r[1],it.u];
+  return Object.assign(LIM,{pt:['PT',5,300,'秒'],wt0:['健常時の体重',0.5,300,'kg'],durine:['尿量',0,20000,'mL/日'],dstool:['便中排泄量',0,10000,'mL/日'],doral:['経口摂取水分量',0,10000,'mL/日'],
+   dpct:['欠乏の割合',0,30,'%'],dsafe:['安全係数',0.1,1,''],af:['活動係数',0.5,3,''],sf:['傷害係数',0.5,3,''],b2:['Ⅱ度 熱傷面積',0,100,'%'],b3:['Ⅲ度 熱傷面積',0,100,'%'],
+   dmg:['薬剤量',0.001,100000,'mg'],dml:['総量',0.1,5000,'mL'],rate:['現在の流量',0,1000,'mL/時'],tgamma:['目標の投与量',0,100,'γ']})}
+function badInput(k){const L=limits()[k];if(!L)return '';
+  const s=String(S[k]??'').normalize('NFKC').replace(/[−ー－‐]/g,'-').trim();if(s==='')return '';
+  if(!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s))return `${L[0]}「${s.slice(0,12)}」は数字として読めません`;
+  const v=+s;if(k==='fio2'&&v>=0.21&&v<=1)return '';
+  return v<L[1]||v>L[2]?`${L[0]} ${s}${L[3]?' '+L[3]:''}（想定 ${L[1]}〜${L[2]}）`:''}
+function checkInputs(){const bad=[];
+  for(const k of Object.keys(limits())){const m=k===typing?'':badInput(k);if(m)bad.push([k,m]);
+    $$(`input[data-k="${k}"]`).forEach(el=>{const w=el.closest('.fi');if(w)w.classList.toggle('ng',!!m)})}
+  const pair=(a,b,f,t)=>{if(typing===a||typing===b)return;const x=g(a),y=g(b);if(ok(x,y)&&f(x,y))bad.push([a,t])};
+  pair('sbp','dbp',(x,y)=>y>=x,'拡張期血圧が収縮期血圧以上です');
+  pair('pip','pplat',(x,y)=>y>x,'プラトー圧がPIPより高い値です');
+  pair('b2','b3',(x,y)=>x+y>100,'熱傷面積の合計が100%を超えています');
+  NG=bad;drawBars()}
+
+/* ---------- notices above the tab bar ---------- */
+let NG=[],PREV=0,UNDO=null,LASTT=0,LASTV='',seenT=0;
+function when(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function drawBars(){let h='';
+  if(NG.length)h+=`<div class="bar w" role="alert"><span><b>入力値を確認：</b>${esc(NG[0][1])}${NG.length>1?` ほか${NG.length-1}件`:''}</span><button type="button" class="btn sm" data-bar="goto">欄を開く</button></div>`;
+  if(PREV)h+=`<div class="bar"><span><b>前回の入力値です</b>（${when(PREV)}）。同じ患者ですか？</span><button type="button" class="btn sm" data-bar="keep">このまま使う</button><button type="button" class="btn sm pri" data-bar="clear">消して始める</button></div>`;
+  if(UNDO)h+=`<div class="bar"><span>入力値をすべて消しました。</span><button type="button" class="btn sm" data-bar="undo">元に戻す</button><button type="button" class="btn sm" data-bar="shut">閉じる</button></div>`;
+  const b=$('#bars');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}
+  $('main').classList.toggle('hasbar',!!h)}
+function hasInput(){return Object.keys(S).some(k=>String(S[k]??'')!==''&&String(S[k])!==(DEFAULTS[k]??'')&&!(DEFAULTS[k]===undefined&&S[k]===0))}
+function clearAll(){const v=hasInput()?Object.assign({},S):null;PREV=0;apply({});UNDO=v;drawBars()}
+$('#bars').addEventListener('click',e=>{const b=e.target.closest('[data-bar]');if(!b)return;const a=b.dataset.bar;
+  if(a==='keep'){PREV=0;seenT=Date.now()}
+  if(a==='clear')return clearAll();
+  if(a==='undo'){const v=UNDO;UNDO=null;apply(v)}
+  if(a==='shut')UNDO=null;
+  if(a==='goto'&&NG[0]){const els=$$(`input[data-k="${NG[0][0]}"]`);let el=els.find(x=>x.offsetParent);
+    if(!el&&els[0]){el=els[0];const p=el.closest('[data-panel]'),q=el.closest('[data-subp]'),d=el.closest('[data-dm]');if(p)showTab(p.dataset.panel);if(q)showSub(q.dataset.subp);if(d&&!d.offsetParent){setVal('dmeth',d.dataset.dm);compute()}}
+    if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}}
+  drawBars()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LASTT&&hasInput()&&Date.now()-Math.max(LASTT,seenT)>30*60000){PREV=LASTT;UNDO=null;drawBars()}});
+
 /* ---------- example / clear ---------- */
-const DEFAULTS={sex:'m',af:'1.2',sf:'1.2',wfac:'30',drug:'',chronic:'0',dmeth:'wt'};
+const DEFAULTS={af:'1.2',sf:'1.2',wfac:'30',drug:'',chronic:'0',dmeth:'wt',sofav:'0'};
 function apply(obj){Object.keys(S).forEach(k=>delete S[k]);$$('[data-k]').forEach(el=>setEl(el,''));
   Object.entries(Object.assign({},DEFAULTS,obj)).forEach(([k,v])=>setVal(k,v));compute()}
 /* inputs are kept on this device only, so closing the app (iOS may unload it in the background) does not lose them */
 const INKEY='kc-input';let restoring=true;
 function saveInput(){if(restoring)return;
   const v={};for(const k of Object.keys(S))if(String(S[k]??'')!=='')v[k]=String(S[k]);
-  try{localStorage.setItem(INKEY,JSON.stringify({v,t:Date.now()}))}catch(e){}}
+  const j=JSON.stringify(v);if(j===LASTV)return;
+  LASTV=j;LASTT=Date.now();if(UNDO){UNDO=null;drawBars()}
+  try{localStorage.setItem(INKEY,JSON.stringify({v,t:LASTT}))}catch(e){}}
 function restoreInput(){let o=null;try{o=JSON.parse(localStorage.getItem(INKEY)||'null')}catch(e){o=null}
   const v=o&&o.v&&typeof o.v==='object'?o.v:{},clean={};
   for(const [k,x] of Object.entries(v))if(/^[A-Za-z0-9_]+$/.test(k)&&(typeof x==='string'||typeof x==='number'))clean[k]=String(x);
-  apply(clean);restoring=false;saveInput()}
-$('#btnClear').addEventListener('click',()=>{apply({});saveInput()});
+  apply(clean);restoring=false;
+  if(hasInput()){PREV=LASTT=o&&+o.t||Date.now();const v2={};for(const k of Object.keys(S))if(String(S[k]??'')!=='')v2[k]=String(S[k]);LASTV=JSON.stringify(v2)}
+  drawBars()}
+$('#btnClear').addEventListener('click',clearAll);
 $('#btnAbout').addEventListener('click',()=>{showTab('lab');$('#about').scrollIntoView({block:'start'})});
 ['pagehide','visibilitychange'].forEach(ev=>window.addEventListener(ev,saveInput));
 
@@ -1366,7 +1462,7 @@ restoreInput();
 renderDrugs();
 initDrugs();
 const t0=load('kc-tab');showTab(TABS.some(t=>t[0]===t0)?t0:'resp');
-const s0=load('kc-sub');showSub(['gcs','apache','burn','renal'].includes(s0)?s0:'gcs');
+const s0=load('kc-sub');showSub(['gcs','apache','sofa','burn','renal'].includes(s0)?s0:'gcs');
 window.__kc={S,D,g,compute,RES,apache};
 })();
 </script>
