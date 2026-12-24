@@ -362,7 +362,7 @@ sec('バイタルサイン','呼吸状態',
    note:v=>v===null?'':v>=4.88?'人工呼吸器（挿管）を要さない可能性が高い目安です':'4.88未満では、高流量鼻カニュラ（HFNC）から人工呼吸器への移行に注意が必要です'}),
  'ROX indexはHFNC使用中の患者で検証された指標です（開始後2・6・12時間で評価）。呼吸回数は評価タブのAPACHE IIの呼吸数と連動します。')+
 sec('血液ガス','酸塩基・酸素化',
- `<div class="grid">${F('ph','pH','')}${F('pao2','PaO₂','mmHg')}${F('paco2','PaCO₂','mmHg')}${F('hco3','HCO₃⁻','mEq/L')}${F('be','BE','mEq/L',{im:'text',ph:'-3'})}${F('sao2','SaO₂','%')}
+ `<div class="grid">${F('ph','pH','')}${F('pao2','PaO₂','mmHg')}${F('paco2','PaCO₂','mmHg')}${F('hco3','HCO₃⁻','mEq/L')}${F('be','BE','mEq/L',{im:'text'})}${F('sao2','SaO₂','%')}
  ${F('fio2','FiO₂','%',{cls:'span2',chips:[['21','室内気 21'],['30','30'],['40','40'],['50','50'],['60','60'],['100','100']]})}
  ${F('na','Na','mEq/L')}${F('cl','Cl','mEq/L')}${F('alb','Alb','g/dL')}${F('hb','Hb','g/dL')}</div>`,
  `<div id="abInterp"></div>`+
