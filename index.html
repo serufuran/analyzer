@@ -120,7 +120,8 @@ button,input,select{font:inherit;color:inherit}
 .pt-derived{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
 .pt-derived b{font-family:var(--font-num);color:var(--ink);font-weight:700;font-size:14px;margin-left:4px}
 .pt .fi{padding-inline:8px}
-@media (max-width:599px){.pt-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pt-row .seg{display:flex}.pt-row .seg button{flex:1;min-height:38px}}
+@media (max-width:599px){.pt-row{grid-template-columns:auto 52px minmax(0,1fr) minmax(0,1fr);gap:6px}.pt-row .lbl{letter-spacing:0;white-space:nowrap}.pt-row .seg{gap:0}.pt-row .seg button{padding:8px 7px;min-height:38px}.pt-row .fi{padding-inline:7px}.pt-row .fi em{display:none}.pt-row .fi input{font-size:17px}}
+@media (max-width:349px){.pt-row{gap:5px}.pt-row .fi{padding-inline:5px}.pt-row .fi input{font-size:16px}}
 .lbl{font-size:11.5px;color:var(--muted);letter-spacing:.04em;display:block;margin-bottom:3px}
 
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
@@ -346,7 +347,7 @@ function sec(title,sub,ins,res,note){
 function rng(lo,hi,txt){return v=>{if(lo!==null&&v<lo)return['lo',txt&&txt[0]||'低'];if(hi!==null&&v>hi)return['hi',txt&&txt[2]||'高'];return['ok',txt&&txt[1]||'基準内']}}
 
 /* ---------- patient strip ---------- */
-$('#ptFields').innerHTML=F('age','年齢（歳）','',{im:'numeric'})+F('ht','身長（cm）','')+F('wt','体重（kg）','');
+$('#ptFields').innerHTML=F('age','年齢(歳)','',{im:'numeric'})+F('ht','身長(cm)','')+F('wt','体重(kg)','');
 
 /* ---------- panels ---------- */
 const P={};
